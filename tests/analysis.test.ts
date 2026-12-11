@@ -197,13 +197,34 @@ describe("six built-in requests", () => {
       generateChecklist(a)
         .filter((r) => !r.open)
         .map((r) => r.text),
-    ).toEqual(["logo", "brand colours", "Three concepts"]);
+    ).toEqual(["Logo", "Brand colours", "Three concepts"]);
     expect(a.items.find((i) => i.category === "budget")?.status).toBe(
       "Unclear",
     );
     expect(a.items.find((i) => i.category === "deadline")?.status).toBe(
       "Unclear",
     );
+  });
+  it("attaches source quotes, related unclear terms, and priority groups to checklist rows", () => {
+    const a = analyze(examples[0][1]);
+    const rows = generateChecklist(a);
+    const website = rows.find((r) => !r.open);
+    expect(website?.text).toBe("Website");
+    expect(website?.quote).toBe("Build a modern website");
+    expect(website?.unclear?.map((u) => u.quote)).toContain("modern");
+
+    const deadline = rows.find((r) => r.open && r.category === "deadline");
+    expect(deadline?.priority).toBe("High");
+    expect(deadline?.status).toBe("Unclear");
+    expect(deadline?.label).toBe("Deadline / timeline");
+
+    const goal = rows.find((r) => r.open && r.category === "goal");
+    expect(goal?.priority).toBe("Low");
+    expect(goal?.status).toBe("Missing");
+
+    const exported = checklistText(rows);
+    expect(exported).toContain('- [ ] Website [Build a modern website]');
+    expect(exported).toContain('- [ ] Deadline / timeline: To be confirmed [quickly]');
   });
 });
 it.each(["", "   ", "你好！", '<> & "😀"', "x".repeat(10000)])(

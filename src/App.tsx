@@ -32,7 +32,7 @@ import { VagueTerms } from "./components/VagueTerms";
 import { BriefEditor } from "./components/BriefEditor";
 import { Checklist } from "./components/Checklist";
 import { QuestionList } from "./components/QuestionList";
-import type { Analysis } from "./types";
+import type { Analysis, Category } from "./types";
 
 function draft(a: Analysis) {
   return {
@@ -96,10 +96,12 @@ export default function App() {
     [busy, setBusy] = useState(false),
     [current, setCurrent] = useState<ReturnType<typeof draft> | null>(null);
   const [filter, setFilter] = useState<Filter>("All"),
-    [active, setActive] = useState("");
+    [active, setActive] = useState(""),
+    [activeQuestion, setActiveQuestion] = useState("");
   const [pending, setPending] = useState<"review" | "start" | null>(null);
   const modal = useRef<HTMLDialogElement>(null),
     timer = useRef<ReturnType<typeof setTimeout>>(),
+    questionTimer = useRef<ReturnType<typeof setTimeout>>(),
     reviewAbort = useRef<AbortController | null>(null),
     activeRequest = useRef(0),
     enhancedAvailable = useRef<boolean | null>(null),
@@ -129,8 +131,38 @@ export default function App() {
     setCurrent(draft(next));
     setEditing(false);
     setActive("");
+    setActiveQuestion("");
     setFilter("All");
     window.scrollTo(0, 0);
+  }
+
+  function askClient(relatedItemId?: string, category?: Category) {
+    if (!current || !analysis) return;
+    const match =
+      (relatedItemId &&
+        current.message.questions.find(
+          (q) => q.relatedItemId === relatedItemId,
+        )) ||
+      (category &&
+        current.message.questions.find((q) => {
+          const item = analysis.items.find((i) => i.id === q.relatedItemId);
+          return item?.category === category;
+        }));
+    const panel = document.getElementById(
+      "questions-panel",
+    ) as HTMLDetailsElement | null;
+    if (panel) panel.open = true;
+    if (!match) return;
+    setActiveQuestion(match.id);
+    clearTimeout(questionTimer.current);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const node = document.getElementById("question-card-" + match.id);
+        node?.scrollIntoView({ block: "center", behavior: "smooth" });
+        node?.querySelector("textarea")?.focus({ preventScroll: true });
+      });
+    });
+    questionTimer.current = setTimeout(() => setActiveQuestion(""), 2200);
   }
 
   async function perform(action: "review" | "start") {
@@ -360,15 +392,19 @@ export default function App() {
                 rows={current.rows}
                 change={(rows) => setCurrent({ ...current, rows })}
                 reset={() => setCurrent({ ...current, rows: initial!.rows })}
+                questions={current.message.questions}
+                analysisItems={analysis.items}
+                onAskClient={askClient}
               />
             </Panel>
-            <Panel title="Prioritised client questions">
+            <Panel title="Prioritised client questions" id="questions-panel">
               <QuestionList
                 message={current.message}
                 change={(message) => setCurrent({ ...current, message })}
                 reset={() =>
                   setCurrent({ ...current, message: initial!.message })
                 }
+                activeQuestion={activeQuestion}
               />
             </Panel>
           </>
