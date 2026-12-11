@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   ChevronDown,
@@ -9,8 +9,11 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { analyze } from "./lib/analyze";
-import { withSuggestions } from "./lib/aiReview";
-import { AiReview } from "./components/AiReview";
+import {
+  checkReviewAvailability,
+  fetchEnhancedFindings,
+  withSuggestions,
+} from "./lib/aiReview";
 import { generateBrief } from "./lib/generateBrief";
 import { generateChecklist, checklistText } from "./lib/generateChecklist";
 import {
@@ -29,7 +32,7 @@ import { VagueTerms } from "./components/VagueTerms";
 import { BriefEditor } from "./components/BriefEditor";
 import { Checklist } from "./components/Checklist";
 import { QuestionList } from "./components/QuestionList";
-import type { Analysis, BriefItem } from "./types";
+import type { Analysis } from "./types";
 
 function draft(a: Analysis) {
   return {
@@ -87,37 +90,108 @@ function Preview() {
   );
 }
 export default function App() {
-  const [suggestions, setSuggestions] = useState<BriefItem[]>([]);
   const [text, setText] = useState(""),
     [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [editing, setEditing] = useState(false),
+    [busy, setBusy] = useState(false),
     [current, setCurrent] = useState<ReturnType<typeof draft> | null>(null);
   const [filter, setFilter] = useState<Filter>("All"),
     [active, setActive] = useState("");
   const [pending, setPending] = useState<"review" | "start" | null>(null);
   const modal = useRef<HTMLDialogElement>(null),
-    timer = useRef<ReturnType<typeof setTimeout>>();
+    timer = useRef<ReturnType<typeof setTimeout>>(),
+    reviewAbort = useRef<AbortController | null>(null),
+    activeRequest = useRef(0),
+    enhancedAvailable = useRef<boolean | null>(null),
+    availabilityCheck = useRef<Promise<boolean> | null>(null);
   const initial = useMemo(
     () => (analysis ? draft(analysis) : null),
     [analysis],
   );
   const dirty = JSON.stringify(initial) !== JSON.stringify(current);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
   const result = analysis && current && !editing;
-  function perform(action: "review" | "start") {
-    if (action === "start") {
-      setAnalysis(null);
-      setCurrent(null);
-      setText("");
-    } else {
-      const next = withSuggestions(analyze(text), suggestions);
-      setAnalysis(next);
-      setCurrent(draft(next));
-    }
-    setSuggestions([]);
+
+  useEffect(() => {
+    const check = checkReviewAvailability().then((available) => {
+      enhancedAvailable.current = available;
+      return available;
+    });
+    availabilityCheck.current = check;
+    return () => {
+      reviewAbort.current?.abort();
+    };
+  }, []);
+
+  function applyAnalysis(next: Analysis) {
+    setAnalysis(next);
+    setCurrent(draft(next));
     setEditing(false);
     setActive("");
     setFilter("All");
     window.scrollTo(0, 0);
+  }
+
+  async function perform(action: "review" | "start") {
+    activeRequest.current += 1;
+    const reqId = activeRequest.current;
+    reviewAbort.current?.abort();
+    setBusy(false);
+
+    if (action === "start") {
+      setAnalysis(null);
+      setCurrent(null);
+      setText("");
+      setEditing(false);
+      setActive("");
+      setFilter("All");
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    const local = analyze(text);
+    if (enhancedAvailable.current === false) {
+      applyAnalysis(local);
+      return;
+    }
+
+    const controller = new AbortController();
+    reviewAbort.current = controller;
+
+    if (enhancedAvailable.current === true) {
+      setBusy(true);
+      try {
+        const findings = await fetchEnhancedFindings(text, controller.signal);
+        if (activeRequest.current !== reqId || controller.signal.aborted) return;
+        applyAnalysis(withSuggestions(local, findings));
+      } catch {
+        if (activeRequest.current !== reqId || controller.signal.aborted) return;
+        applyAnalysis(local);
+      } finally {
+        if (activeRequest.current === reqId) setBusy(false);
+      }
+      return;
+    }
+
+    // Availability probe still in flight: show instant results and refine seamlessly if enabled.
+    applyAnalysis(local);
+    try {
+      const available = await (availabilityCheck.current ?? Promise.resolve(false));
+      if (!available || activeRequest.current !== reqId || controller.signal.aborted) return;
+      const findings = await fetchEnhancedFindings(text, controller.signal);
+      if (
+        activeRequest.current !== reqId ||
+        controller.signal.aborted ||
+        dirtyRef.current
+      )
+        return;
+      const merged = withSuggestions(local, findings);
+      setAnalysis(merged);
+      setCurrent(draft(merged));
+    } catch {
+      // Silently keep local analysis when enhanced review is unavailable.
+    }
   }
   function request(action: "review" | "start") {
     if (!dirty) {
@@ -185,21 +259,21 @@ export default function App() {
             <div className="entry-grid">
               <RequestInput
                 value={text}
-                change={value => { setText(value); setSuggestions([]); }}
+                change={setText}
                 review={() => request("review")}
+                busy={busy}
               />
               <Preview />
             </div>
             <div className="privacy">
               <LockKeyhole size={15} />
-              Standard review runs in this browser.
+              Drafts stay in this browser session and are never stored.
             </div>
-            <AiReview text={text} change={setSuggestions} />
             {editing && (
               <button
+                disabled={busy}
                 onClick={() => {
                   setText(analysis!.original);
-                  setSuggestions([]);
                   setEditing(false);
                 }}
               >

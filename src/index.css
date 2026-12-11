@@ -213,6 +213,21 @@ button:hover,
 select:hover {
   background: #eff4ee;
 }
+button:disabled,
+input:disabled,
+textarea:disabled,
+select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin {
+  animation: spin 0.9s linear infinite;
+}
 .primary {
   background: #204e43;
   color: white;
@@ -529,5 +544,8 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
+  }
+  .spin {
+    animation: none;
   }
 }

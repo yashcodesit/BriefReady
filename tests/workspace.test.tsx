@@ -44,28 +44,47 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe("workspace interactions", () => {
-  it("sends only on opt-in and carries a human-confirmed AI quote into the brief", async () => {
+  it("reviews seamlessly without exposing AI controls and falls back cleanly on failure", async () => {
     const text = "Release follows the signed proof.";
-    const fetchMock = vi.spyOn(globalThis, "fetch")
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(Response.json({ enabled: true }))
-      .mockResolvedValueOnce(Response.json({ findings: [
-        { category: "done", quote: text }, { category: "budget", quote: "invented" }
-      ] }));
+      .mockResolvedValueOnce(
+        Response.json({
+          findings: [
+            { category: "done", status: "Confirmed", quote: text, value: text },
+            { category: "budget", status: "Confirmed", quote: "invented", value: "invented" },
+          ],
+        }),
+      );
     render(<App />);
+    expect(screen.queryByText(/optional ai/i)).toBeNull();
+    expect(screen.queryByText(/groq/i)).toBeNull();
+    expect(screen.queryByLabelText(/access code/i)).toBeNull();
+
     change("Paste the client's project request", text);
-    expect(fetchMock).not.toHaveBeenCalled();
-    click("Optional AI review");
-    await screen.findByLabelText("AI review access code");
-    expect(fetchMock.mock.calls[0][1]?.body).toBeUndefined();
-    change("AI review access code", "test-code");
-    click("Send request to Groq");
-    const choice = await screen.findByLabelText("Include in draft");
-    expect((choice as HTMLSelectElement).value).toBe("Skip");
-    expect(screen.queryByText("invented")).toBeNull();
-    fireEvent.change(choice, { target: { value: "Confirmed" } });
     click("Review request");
-    expect((screen.getByLabelText("Editable brief") as HTMLTextAreaElement).value)
-      .toContain('Definition of done: ' + text + ' [Source: "' + text + '"]');
+
+    const brief = await screen.findByLabelText("Editable brief");
+    expect((brief as HTMLTextAreaElement).value).toContain(
+      'Definition of done: ' + text + ' [Source: "' + text + '"]',
+    );
+    expect((brief as HTMLTextAreaElement).value).not.toContain("invented");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it("falls back silently to local review if the backend review endpoint fails", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ enabled: true }))
+      .mockResolvedValueOnce(new Response("error", { status: 502 }));
+    render(<App />);
+    change("Paste the client's project request", "Build a modern website quickly.");
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
+    click("Review request");
+    const brief = await screen.findByLabelText("Editable brief");
+    expect((brief as HTMLTextAreaElement).value).toContain(
+      'Project type: website [Source: "Build a modern website"]',
+    );
+    expect(screen.queryByText(/\bunavailable\b|\bfailed\b|\bgroq\b|\bai\b/i)).toBeNull();
   });
   it("handles empty input and provides all six selectable examples and a length limit", () => {
     render(<App />);

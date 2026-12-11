@@ -31,7 +31,7 @@ const pages =
   /\b(?:(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?(?:\s+(?:marketing )?(?:site|website))?(?:\s*\([^)]*\))?|(?:menu|home|about|contact|services|pricing|blog|FAQ|gallery|portfolio|shop) page)\b(?:\s*\([^)]*\))?/gi;
 const assignment =
   /\b(?:we|I|you|(?:the )?client|my cousin)(?:\s+(?:will|should|must)|['’]ll)\s+(?:provide|send|supply|write|handle|do|create|deliver)\b|\bplease handle\b/i;
-const uncertain =
+export const uncertain =
   /\b(?:no|not|never|without|avoid|exclude|maybe|might|could|perhaps|possibly|if|unless|instead of|existing|previous|used to|examples?|optional|either|or|wish|whether|undecided|undecided on|unsure|considering|competitor|formerly|last year|don['’]t|doesn['’]t|won['’]t|isn['’]t|can['’]t|didn['’]t|wouldn['’]t)\b/i;
 export function splitClauses(text: string) {
   const clauses: { text: string; start: number }[] = [];
@@ -234,25 +234,35 @@ export function analyze(original: string): Analysis {
       category = "project";
     add({ ...v, category, status: "Unclear", label: v.quote });
   }
+  return finalizeAnalysis(original, items);
+}
+export function finalizeAnalysis(original: string, rawItems: BriefItem[]): Analysis {
+  const items = rawItems.map((item) => ({ ...item }));
   const one = items.find(
     (i) =>
       i.category === "pages" && /\b(one|1|single)[ -]page/i.test(i.quote ?? ""),
   );
-  const features = items.filter(
-    (i) => i.category === "features" && i.status === "Confirmed",
-  );
+  const features = items
+    .filter((i) => i.category === "features" && i.status === "Confirmed")
+    .sort((a, b) => (a.quoteStart ?? 0) - (b.quoteStart ?? 0));
   if (one?.quote && features.length >= 3) {
     const a = features[0].quoteStart!,
       b = features.at(-1)!.quoteEnd!;
-    add({
+    items.push({
+      id: "finding-" + items.length,
       category: "features",
       status: "Unclear",
       label: "Potential scope conflict",
       ...(() => {
-        const prefix = original.slice(0, one.quoteStart).match(/\bsimple\s+$/i)?.[0] ?? "";
-        return evidence(one.quoteStart! - prefix.length, prefix + one.quote);
+        const prefix =
+          original.slice(0, one.quoteStart).match(/\bsimple\s+$/i)?.[0] ?? "";
+        return {
+          quote: prefix + one.quote,
+          quoteStart: one.quoteStart! - prefix.length,
+          quoteEnd: one.quoteStart! + one.quote.length,
+        };
       })(),
-      extra: evidence(a, original.slice(a, b)),
+      extra: { quote: original.slice(a, b), quoteStart: a, quoteEnd: b },
       reason: "These may conflict.",
       question: "Which features must fit within the one-page scope?",
     });
@@ -261,16 +271,18 @@ export function analyze(original: string): Analysis {
     const found = items.filter(
       (i) => i.category === cat && i.status === "Confirmed",
     );
-    if (new Set(found.map((i) => i.value?.toLowerCase())).size > 1)
+    if (new Set(found.map((i) => (i.value ?? i.quote)?.toLowerCase())).size > 1)
       for (const item of found) {
         item.status = "Unclear";
         item.value = undefined;
+        item.checklist = false;
         item.reason = "Multiple values were stated. Confirm which applies.";
       }
   }
   for (const category of keys)
     if (!items.some((i) => i.category === category))
-      add({
+      items.push({
+        id: "finding-" + items.length,
         category,
         status: "Missing",
         label: categories[category][0],
