@@ -18,17 +18,20 @@ export function RequestInput({
     change(s);
     setError(false);
   }
+  function submit() {
+    if (busy) return;
+    if (value.trim()) review();
+    else {
+      setError(true);
+      ref.current?.focus();
+    }
+  }
   return (
     <form
       className="card intake"
       onSubmit={(e) => {
         e.preventDefault();
-        if (busy) return;
-        if (value.trim()) review();
-        else {
-          setError(true);
-          ref.current?.focus();
-        }
+        submit();
       }}
     >
       <div className="row wrap">
@@ -46,6 +49,12 @@ export function RequestInput({
         aria-describedby="input-help count"
         value={value}
         onChange={(e) => update(e.target.value)}
+        onKeyDown={(e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+            e.preventDefault();
+            submit();
+          }
+        }}
         placeholder="Paste a client email, chat message, or project enquiry here…"
         rows={7}
       />
@@ -53,7 +62,9 @@ export function RequestInput({
         <span id="input-help" role="status">
           {error ? "Paste a project request to get started" : ""}
         </span>
-        <span id="count">{value.length.toLocaleString()} / 10,000</span>
+        <span id="count" className={value.length >= 9000 ? "near-limit" : ""}>
+          {value.length.toLocaleString()} / 10,000
+        </span>
       </div>
       <div className="actions">
         <button className="primary" type="submit" disabled={busy}>
@@ -72,7 +83,7 @@ export function RequestInput({
         <button
           className="plain"
           type="button"
-          disabled={busy}
+          disabled={busy || !value}
           onClick={() => {
             update("");
             ref.current?.focus();

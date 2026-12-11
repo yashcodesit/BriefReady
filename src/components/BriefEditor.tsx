@@ -19,7 +19,9 @@ export function BriefEditor({
       />
       <div className="actions">
         <CopyButton text={value} label="Copy brief" />
-        <button onClick={reset}>Reset edits</button>
+        <button type="button" onClick={reset}>
+          Reset edits
+        </button>
       </div>
     </>
   );

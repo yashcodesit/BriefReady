@@ -38,47 +38,56 @@ export function QuestionList({
           onChange={(e) => change({ ...message, greeting: e.target.value })}
         />
       </label>
-      {(all ? questions : questions.slice(0, 8)).map((q, n) => (
-        <div className="question" key={q.id}>
-          <div className="row">
-            <label>Question {n + 1}</label>
-            <div className="actions">
-              <select
-                className={"priority " + q.priority}
-                aria-label={"Priority for question " + (n + 1)}
-                value={q.priority}
-                onChange={(e) =>
-                  patch(q.id, { priority: e.target.value as Priority })
-                }
-              >
-                {priorities.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-              <button
-                aria-label={"Delete question " + (n + 1)}
-                onClick={() => update(questions.filter((v) => v.id !== q.id))}
-              >
-                <Trash2 size={16} />
-              </button>
+      {questions.length === 0 ? (
+        <p className="empty-note">No clarification questions needed right now.</p>
+      ) : (
+        (all ? questions : questions.slice(0, 8)).map((q, n) => (
+          <div className="question" key={q.id}>
+            <div className="row">
+              <label htmlFor={"question-" + q.id}>Question {n + 1}</label>
+              <div className="actions">
+                <select
+                  className={"priority " + q.priority}
+                  aria-label={"Priority for question " + (n + 1)}
+                  value={q.priority}
+                  onChange={(e) =>
+                    patch(q.id, { priority: e.target.value as Priority })
+                  }
+                >
+                  {priorities.map((p) => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="icon-danger"
+                  aria-label={"Delete question " + (n + 1)}
+                  onClick={() => update(questions.filter((v) => v.id !== q.id))}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
             </div>
+            <textarea
+              id={"question-" + q.id}
+              aria-label={"Question " + (n + 1)}
+              rows={2}
+              placeholder="Write a clarification question…"
+              value={q.text}
+              onChange={(e) => patch(q.id, { text: e.target.value })}
+            />
           </div>
-          <textarea
-            aria-label={"Question " + (n + 1)}
-            rows={2}
-            value={q.text}
-            onChange={(e) => patch(q.id, { text: e.target.value })}
-          />
-        </div>
-      ))}
+        ))
+      )}
       <div className="actions">
         {questions.length > 8 && (
-          <button onClick={() => setAll(!all)}>
+          <button type="button" onClick={() => setAll(!all)}>
             {all ? "Show fewer questions" : "Show all questions"} (
             {questions.length})
           </button>
         )}
         <button
+          type="button"
           onClick={() => {
             setAll(true);
             update([
@@ -108,7 +117,9 @@ export function QuestionList({
           label="Copy questions"
           text={questionsText(questions, greeting, closing)}
         />
-        <button onClick={reset}>Reset edits</button>
+        <button type="button" onClick={reset}>
+          Reset edits
+        </button>
       </div>
     </>
   );
