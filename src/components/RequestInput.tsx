@@ -1,14 +1,16 @@
 import { useRef, useState } from "react";
-import { ScanText } from "lucide-react";
+import { Loader2, ScanText } from "lucide-react";
 import { ExampleLoader } from "./ExampleLoader";
 export function RequestInput({
   value,
   change,
   review,
+  busy = false,
 }: {
   value: string;
   change: (s: string) => void;
   review: () => void;
+  busy?: boolean;
 }) {
   const [error, setError] = useState(false),
     ref = useRef<HTMLTextAreaElement>(null);
@@ -21,6 +23,7 @@ export function RequestInput({
       className="card intake"
       onSubmit={(e) => {
         e.preventDefault();
+        if (busy) return;
         if (value.trim()) review();
         else {
           setError(true);
@@ -32,12 +35,13 @@ export function RequestInput({
         <label className="field-title" htmlFor="request">
           Paste the client's project request
         </label>
-        <ExampleLoader load={update} />
+        <ExampleLoader load={update} disabled={busy} />
       </div>
       <textarea
         ref={ref}
         id="request"
         maxLength={10000}
+        disabled={busy}
         aria-invalid={error}
         aria-describedby="input-help count"
         value={value}
@@ -52,13 +56,23 @@ export function RequestInput({
         <span id="count">{value.length.toLocaleString()} / 10,000</span>
       </div>
       <div className="actions">
-        <button className="primary" type="submit">
-          <ScanText size={18} />
-          Review request
+        <button className="primary" type="submit" disabled={busy}>
+          {busy ? (
+            <>
+              <Loader2 size={18} className="spin" />
+              Reviewing…
+            </>
+          ) : (
+            <>
+              <ScanText size={18} />
+              Review request
+            </>
+          )}
         </button>
         <button
           className="plain"
           type="button"
+          disabled={busy}
           onClick={() => {
             update("");
             ref.current?.focus();

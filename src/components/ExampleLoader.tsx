@@ -1,10 +1,17 @@
 import { examples } from "../lib/examples";
 import { ChevronDown } from "lucide-react";
-export function ExampleLoader({ load }: { load: (s: string) => void }) {
+export function ExampleLoader({
+  load,
+  disabled = false,
+}: {
+  load: (s: string) => void;
+  disabled?: boolean;
+}) {
   return (
     <label className="loader">
       <select
         aria-label="Load example"
+        disabled={disabled}
         value=""
         onChange={(e) => load(examples[Number(e.target.value)][1])}
       >
