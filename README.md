@@ -52,15 +52,15 @@ Standard review and editing run in browser memory. Refreshing or closing the tab
 
 ## Optional AI evidence review
 
-Open **Optional AI review** under the input form. On a configured deployment, enter the private review access code and choose **Send request to OpenAI**. This sends the original request through a Vercel Function to OpenAI. The function sets `store: false`. BriefReady does not save the request or the access code.
+Open **Optional AI review** under the input form. On a configured deployment, enter the private review access code and choose **Send request to Groq**. This sends the original request through a Vercel Function to Groq. BriefReady does not save the request or the access code.
 
 The model proposes a category and a verbatim excerpt. The server discards excerpts absent from the request. The browser independently checks the survivors, restores source offsets and discards duplicate suggestions. Each suggestion starts at **Skip**. Choose **Unclear** to generate a follow-up question or **I confirm this requirement** to include the literal quote as a confirmed value. Then select **Review request**. Check the whole request for negation, conditions and later corrections before confirming. Editing the request clears previous suggestions.
 
 ### Enable AI on Vercel
 
-In the project's Production environment variables, set `OPENAI_API_KEY` to a funded OpenAI project key and `BRIEFREADY_AI_ACCESS_CODE` to a long random secret shared only with approved reviewers. Both are server-only. Do not prefix either with `VITE_`. Redeploy after changing them. `OPENAI_MODEL` optionally overrides the default `gpt-5.4-mini` with a Responses API model that supports strict structured outputs. Paid calls use the key owner's OpenAI account. The endpoint caps request length and output size. Rotate the code if it is disclosed.
+In the project's Production environment variables, set `GROQ_API_KEY` to a Groq API key and `BRIEFREADY_AI_ACCESS_CODE` to a long random secret shared only with approved reviewers. Both are server-only. Do not prefix either with `VITE_`. Redeploy after changing them. `GROQ_MODEL` optionally overrides the default `openai/gpt-oss-20b` with a Groq chat model that supports strict structured outputs. Paid calls use the key owner's Groq account. The endpoint caps request length and output size. Rotate the code if it is disclosed.
 
-Use `vercel dev` with server-only environment variables for local AI testing. Plain Vite, the prebuilt static files, and static-only Netlify hosting support standard review. The AI endpoint is implemented in [api/review.mjs](api/review.mjs). [OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
+Use `vercel dev` with server-only environment variables for local AI testing. Plain Vite, the prebuilt static files, and static-only Netlify hosting support standard review. The AI endpoint is implemented in [api/review.mjs](api/review.mjs). [Groq structured outputs](https://console.groq.com/docs/structured-outputs)
 
 ## Project structure
 
