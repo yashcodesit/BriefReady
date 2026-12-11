@@ -178,6 +178,58 @@ describe("workspace interactions", () => {
       (screen.getByLabelText("Greeting") as HTMLInputElement).value,
     ).not.toBe("Hello team!");
   }, 15000);
+  it("supports checklist quotes, priority groups, client answers, ask client jump, and undo", () => {
+    review(0);
+    expect(screen.getByText(/0 deliverables done · 13 open items/i)).toBeTruthy();
+    expect(document.querySelector(".check-quote")?.textContent).toBe(
+      "“Build a modern website”",
+    );
+    expect(document.querySelector(".check-unclear")?.textContent).toContain(
+      "modern",
+    );
+
+    const lowToggle = screen.getByRole("button", { name: /Low priority/i });
+    expect(lowToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(
+      Array.from(document.querySelectorAll(".check-label")).some(
+        (el) => el.textContent === "Goal / purpose",
+      ),
+    ).toBe(false);
+    fireEvent.click(lowToggle);
+    expect(lowToggle.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      Array.from(document.querySelectorAll(".check-label")).some(
+        (el) => el.textContent === "Goal / purpose",
+      ),
+    ).toBe(true);
+
+    fireEvent.click(screen.getByLabelText("Client answered Budget"));
+    const answerInput = screen.getByLabelText("What did the client say?");
+    fireEvent.change(answerInput, { target: { value: "$3,000 max" } });
+    expect(screen.getByText(/Confirmed by client:/)).toBeTruthy();
+    expect(screen.getByText("$3,000 max")).toBeTruthy();
+    expect(screen.getByText(/0 deliverables done · 12 open items/i)).toBeTruthy();
+
+    click("Copy checklist");
+    const copied = vi.mocked(navigator.clipboard.writeText).mock.lastCall![0];
+    expect(copied).toContain("- [x] Budget: Confirmed by client: $3,000 max");
+    expect(copied).toContain("- [ ] Website [Build a modern website]");
+
+    const askButtons = screen.getAllByRole("button", { name: /Ask client/i });
+    fireEvent.click(askButtons[0]);
+    expect(document.querySelector(".question.selected")).toBeTruthy();
+
+    click("Add open item");
+    expect(screen.getByText("Added by you")).toBeTruthy();
+
+    click("Delete Website");
+    expect(screen.getByText(/Removed “Website”/)).toBeTruthy();
+    expect(document.querySelector(".check-quote")).toBeNull();
+    click("Undo");
+    expect(document.querySelector(".check-quote")?.textContent).toBe(
+      "“Build a modern website”",
+    );
+  });
   it("protects manual edits during regeneration and allows a fresh start", () => {
     review();
     change("Editable brief", "Manual draft");

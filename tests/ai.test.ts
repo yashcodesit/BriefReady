@@ -65,7 +65,7 @@ it("includes verified confirmed findings seamlessly in brief and checklist", () 
     generateChecklist(result)
       .filter((r) => !r.open)
       .map((r) => r.text),
-  ).toContain("book appointments online");
+  ).toContain("Book appointments online");
   expect(
     withSuggestions(analyze("Different request"), findings).items.some((i) =>
       findings.some((f) => f.id === i.id),

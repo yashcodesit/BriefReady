@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { Question, Priority } from "../types";
 import {
@@ -16,13 +16,21 @@ export function QuestionList({
   message,
   change,
   reset,
+  activeQuestion,
 }: {
   message: Message;
   change: (m: Message) => void;
   reset: () => void;
+  activeQuestion?: string;
 }) {
   const [all, setAll] = useState(false);
   const { questions, greeting, closing } = message;
+  useEffect(() => {
+    if (!activeQuestion) return;
+    if (questions.findIndex((q) => q.id === activeQuestion) >= 8) {
+      setAll(true);
+    }
+  }, [activeQuestion, questions]);
   function update(q: Question[]) {
     change({ ...message, questions: sortQuestions(q) });
   }
@@ -42,7 +50,11 @@ export function QuestionList({
         <p className="empty-note">No clarification questions needed right now.</p>
       ) : (
         (all ? questions : questions.slice(0, 8)).map((q, n) => (
-          <div className="question" key={q.id}>
+          <div
+            className={"question" + (activeQuestion === q.id ? " selected" : "")}
+            id={"question-card-" + q.id}
+            key={q.id}
+          >
             <div className="row">
               <label htmlFor={"question-" + q.id}>Question {n + 1}</label>
               <div className="actions">

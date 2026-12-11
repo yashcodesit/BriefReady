@@ -47,4 +47,14 @@ export interface Check {
   text: string;
   done: boolean;
   open: boolean;
+  category?: Category;
+  priority?: Priority;
+  status?: "Missing" | "Unclear";
+  label?: string;
+  reason?: string;
+  quote?: string;
+  unclear?: { quote: string; reason?: string }[];
+  relatedItemId?: string;
+  answer?: string;
+  userAdded?: boolean;
 }
