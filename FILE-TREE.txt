@@ -1,10 +1,11 @@
+BriefReady/.env.example
 BriefReady/.gitignore
 BriefReady/FILE-TREE.txt
 BriefReady/README.md
 BriefReady/TEST-RESULTS.md
 BriefReady/api/review.mjs
+BriefReady/dist/assets/index-D9ZTF5Ub.js
 BriefReady/dist/assets/index-DH692d8N.css
-BriefReady/dist/assets/index-pykSvCOQ.js
 BriefReady/dist/index.html
 BriefReady/index.html
 BriefReady/package-lock.json

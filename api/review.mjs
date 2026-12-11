@@ -21,7 +21,7 @@ const instructions = [
 const digest = value => createHash("sha256").update(value).digest();
 export default async function review(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  const key = process.env.OPENAI_API_KEY;
+  const key = process.env.GROQ_API_KEY;
   const access = process.env.BRIEFREADY_AI_ACCESS_CODE;
   if (req.method === "GET") return res.status(200).json({ enabled: Boolean(key && access) });
   if (req.method !== "POST") {
@@ -37,20 +37,20 @@ export default async function review(req, res) {
     return res.status(400).json({error: "Enter a request of up to 10,000 characters."});
 
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST", headers: {Authorization: "Bearer " + key, "Content-Type": "application/json"},
       signal: AbortSignal.timeout(35000),
-      body: JSON.stringify({model: process.env.OPENAI_MODEL || "gpt-5.4-mini", input: text, instructions,
-        store: false, max_output_tokens: 3000,
-        text: {format: {type:"json_schema", name:"brief_evidence", strict:true, schema}}
+      body: JSON.stringify({model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
+        messages: [{role:"system", content:instructions}, {role:"user", content:text}],
+        max_completion_tokens: 3000,
+        response_format: {type:"json_schema", json_schema:{name:"brief_evidence", strict:true, schema}}
       })
     });
     if (!response.ok) return res.status(502).json({error:"The AI provider could not complete this review."});
     const result = await response.json();
-    if (result.status !== "completed") throw new Error("Incomplete");
-    const parts = result.output.flatMap(item => item.type === "message" ? item.content : []);
-    if (parts.some(part => part.type === "refusal")) throw new Error("Refusal");
-    const data = JSON.parse(parts.filter(p => p.type === "output_text").map(p => p.text).join(""));
+    const choice = result.choices?.[0];
+    if (choice?.finish_reason !== "stop" || choice.message?.refusal) throw new Error("Incomplete or refused");
+    const data = JSON.parse(choice.message.content);
     if (!Array.isArray(data.findings)) throw new Error("Invalid findings");
     const findings = [];
     for (const entry of data.findings.slice(0,24)) {

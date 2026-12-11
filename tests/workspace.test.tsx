@@ -58,7 +58,7 @@ describe("workspace interactions", () => {
     await screen.findByLabelText("AI review access code");
     expect(fetchMock.mock.calls[0][1]?.body).toBeUndefined();
     change("AI review access code", "test-code");
-    click("Send request to OpenAI");
+    click("Send request to Groq");
     const choice = await screen.findByLabelText("Include in draft");
     expect((choice as HTMLSelectElement).value).toBe("Skip");
     expect(screen.queryByText("invented")).toBeNull();

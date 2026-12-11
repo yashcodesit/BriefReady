@@ -61,9 +61,9 @@ export function AiReview({text, change}: Props) {
   return <section className="card panel">
     <button aria-expanded={open} onClick={() => setOpen(!open)}>Optional AI review</button>
     {open && <div className="inside">
-      <p>Sending for AI review shares the pasted request with OpenAI through BriefReady. You choose which verified quotes enter your draft.</p>
+      <p>Sending for AI review shares the pasted request with Groq through BriefReady. You choose which verified quotes enter your draft.</p>
       {enabled && <><label>AI review access code<input type="password" autoComplete="off" value={code} onChange={e=>setCode(e.target.value)}/></label>
-      <button disabled={busy || !text.trim() || !code.trim()} onClick={review}>{busy ? "Reviewing…" : "Send request to OpenAI"}</button></>}
+      <button disabled={busy || !text.trim() || !code.trim()} onClick={review}>{busy ? "Reviewing…" : "Send request to Groq"}</button></>}
       <p role="status">{message}</p>
       {items.map(i=><div className="finding" key={i.id}><strong>{categories[i.category][0]}</strong>
         <blockquote>{text.slice(Math.max(0,i.quoteStart! - 90),i.quoteStart)}<mark>{i.quote}</mark>{text.slice(i.quoteEnd,i.quoteEnd! + 90)}</blockquote><label>Include in draft <select value={choices[i.id] || "Skip"} onChange={e => choose(i.id,e.target.value)}>
