@@ -48,7 +48,19 @@ Edit the brief directly, tick or change checklist rows, or edit the greeting, qu
 4. Verify every cited span, including both parts of a conflict. Restore source casing. Downgrade a finding to Missing if its quote cannot be located or its extracted value lacks support in the quote.
 5. Generate the 14-field brief from verified Confirmed values. Preserve **To be confirmed** as the unresolved field value and show unclear wording on a separate line. Generate client questions from every Unclear or Missing finding.
 
-Analysis and editing run in browser memory. Refreshing or closing the tab clears the draft. Copy anything you want to keep. The application uses local assets and system fonts. It requires no API keys, accounts, database or runtime network services.
+Standard review and editing run in browser memory. Refreshing or closing the tab clears the draft. Copy anything you want to keep. Standard review works without accounts or API keys.
+
+## Optional AI evidence review
+
+Open **Optional AI review** under the input form. On a configured deployment, enter the private review access code and choose **Send request to OpenAI**. This sends the original request through a Vercel Function to OpenAI. The function sets `store: false`. BriefReady does not save the request or the access code.
+
+The model proposes a category and a verbatim excerpt. The server discards excerpts absent from the request. The browser independently checks the survivors, restores source offsets and discards duplicate suggestions. Each suggestion starts at **Skip**. Choose **Unclear** to generate a follow-up question or **I confirm this requirement** to include the literal quote as a confirmed value. Then select **Review request**. Check the whole request for negation, conditions and later corrections before confirming. Editing the request clears previous suggestions.
+
+### Enable AI on Vercel
+
+In the project's Production environment variables, set `OPENAI_API_KEY` to a funded OpenAI project key and `BRIEFREADY_AI_ACCESS_CODE` to a long random secret shared only with approved reviewers. Both are server-only. Do not prefix either with `VITE_`. Redeploy after changing them. `OPENAI_MODEL` optionally overrides the default `gpt-5.4-mini` with a Responses API model that supports strict structured outputs. Paid calls use the key owner's OpenAI account. The endpoint caps request length and output size. Rotate the code if it is disclosed.
+
+Use `vercel dev` with server-only environment variables for local AI testing. Plain Vite, the prebuilt static files, and static-only Netlify hosting support standard review. The AI endpoint is implemented in [api/review.mjs](api/review.mjs). [OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
 
 ## Project structure
 
@@ -66,7 +78,7 @@ The UI uses React 18, TypeScript, Tailwind CSS and Lucide icons. Vite runs the d
 
 ## Verification
 
-Run `npm test` to exercise all six examples and the editing workflow. Run `npm run build` to type-check and compile. The [verification report](TEST-RESULTS.md) describes the 44 automated tests, the browser smoke check and the limits of the checks performed.
+Run `npm test` to exercise all six examples and the editing workflow. Run `npm run build` to type-check and compile. The [verification report](TEST-RESULTS.md) describes the 53 automated tests, the browser smoke check and the limits of the checks performed.
 
 ## Deployment
 

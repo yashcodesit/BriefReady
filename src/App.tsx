@@ -9,6 +9,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { analyze } from "./lib/analyze";
+import { withSuggestions } from "./lib/aiReview";
+import { AiReview } from "./components/AiReview";
 import { generateBrief } from "./lib/generateBrief";
 import { generateChecklist, checklistText } from "./lib/generateChecklist";
 import {
@@ -27,7 +29,7 @@ import { VagueTerms } from "./components/VagueTerms";
 import { BriefEditor } from "./components/BriefEditor";
 import { Checklist } from "./components/Checklist";
 import { QuestionList } from "./components/QuestionList";
-import type { Analysis } from "./types";
+import type { Analysis, BriefItem } from "./types";
 
 function draft(a: Analysis) {
   return {
@@ -85,6 +87,7 @@ function Preview() {
   );
 }
 export default function App() {
+  const [suggestions, setSuggestions] = useState<BriefItem[]>([]);
   const [text, setText] = useState(""),
     [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [editing, setEditing] = useState(false),
@@ -106,10 +109,11 @@ export default function App() {
       setCurrent(null);
       setText("");
     } else {
-      const next = analyze(text);
+      const next = withSuggestions(analyze(text), suggestions);
       setAnalysis(next);
       setCurrent(draft(next));
     }
+    setSuggestions([]);
     setEditing(false);
     setActive("");
     setFilter("All");
@@ -181,19 +185,21 @@ export default function App() {
             <div className="entry-grid">
               <RequestInput
                 value={text}
-                change={setText}
+                change={value => { setText(value); setSuggestions([]); }}
                 review={() => request("review")}
               />
               <Preview />
             </div>
             <div className="privacy">
               <LockKeyhole size={15} />
-              Your request stays in this browser.
+              Standard review runs in this browser.
             </div>
+            <AiReview text={text} change={setSuggestions} />
             {editing && (
               <button
                 onClick={() => {
                   setText(analysis!.original);
+                  setSuggestions([]);
                   setEditing(false);
                 }}
               >
