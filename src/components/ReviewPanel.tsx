@@ -20,6 +20,7 @@ export function ReviewPanel({
       <div className="filters" role="group" aria-label="Filter findings">
         {(["All", ...statuses] as const).map((s) => (
           <button
+            type="button"
             aria-pressed={s === filter}
             key={s}
             onClick={() => setFilter(s)}
@@ -38,24 +39,32 @@ export function ReviewPanel({
                 <StatusBadge status={s} />
                 <span>{group.length}</span>
               </div>
-              {group.map((i) => (
-                <article
-                  id={i.id}
-                  key={i.id}
-                  tabIndex={-1}
-                  className={"finding " + (active === i.id ? "selected" : "")}
-                >
-                  <strong>{categories[i.category][0]}</strong>
-                  {i.quote ? (
-                    <button className="quote" onClick={() => select(i.id)}>
-                      “{i.quote}”{i.extra && " / “" + i.extra.quote + "”"}
-                    </button>
-                  ) : (
-                    <span>To be confirmed</span>
-                  )}
-                  {i.reason && <small>{i.reason}</small>}
-                </article>
-              ))}
+              {group.length === 0 ? (
+                <p className="empty-note">No {s.toLowerCase()} items.</p>
+              ) : (
+                group.map((i) => (
+                  <article
+                    id={i.id}
+                    key={i.id}
+                    tabIndex={-1}
+                    className={"finding " + (active === i.id ? "selected" : "")}
+                  >
+                    <strong>{categories[i.category][0]}</strong>
+                    {i.quote ? (
+                      <button
+                        type="button"
+                        className="quote"
+                        onClick={() => select(i.id)}
+                      >
+                        “{i.quote}”{i.extra && " / “" + i.extra.quote + "”"}
+                      </button>
+                    ) : (
+                      <span>To be confirmed</span>
+                    )}
+                    {i.reason && <small>{i.reason}</small>}
+                  </article>
+                ))
+              )}
             </section>
           );
         })}

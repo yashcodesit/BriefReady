@@ -14,7 +14,7 @@ export function TopBar({ copy, start }: { copy?: string; start: () => void }) {
         {copy !== undefined && (
           <div className="actions">
             <CopyButton label="Copy everything" text={copy} />
-            <button onClick={start}>
+            <button type="button" onClick={start}>
               <RotateCcw size={15} />
               Start over
             </button>

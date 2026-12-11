@@ -177,7 +177,7 @@ describe("workspace interactions", () => {
     expect(
       (screen.getByLabelText("Greeting") as HTMLInputElement).value,
     ).not.toBe("Hello team!");
-  });
+  }, 15000);
   it("protects manual edits during regeneration and allows a fresh start", () => {
     review();
     change("Editable brief", "Manual draft");

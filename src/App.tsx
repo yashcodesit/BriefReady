@@ -218,7 +218,7 @@ export default function App() {
         preventScroll: true,
       });
     });
-    timer.current = setTimeout(() => setActive(""), 1800);
+    timer.current = setTimeout(() => setActive(""), 2200);
   }
   const copy = current
     ? [
@@ -271,6 +271,7 @@ export default function App() {
             </div>
             {editing && (
               <button
+                type="button"
                 disabled={busy}
                 onClick={() => {
                   setText(analysis!.original);
@@ -318,6 +319,7 @@ export default function App() {
                     select={(id) => select(id, false)}
                   />
                   <button
+                    type="button"
                     onClick={() => {
                       setText(analysis.original);
                       setEditing(true);
@@ -388,10 +390,11 @@ export default function App() {
             : "Reviewing this request replaces your edited brief, checklist and questions."}
         </p>
         <div className="actions">
-          <button autoFocus onClick={() => modal.current?.close()}>
+          <button type="button" autoFocus onClick={() => modal.current?.close()}>
             Keep edits
           </button>
           <button
+            type="button"
             className="primary"
             onClick={() => {
               modal.current?.close();

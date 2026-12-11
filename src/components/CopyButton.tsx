@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Copy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { copyText } from "../lib/clipboard";
 export function CopyButton({
   text,
@@ -9,19 +9,26 @@ export function CopyButton({
   label?: string;
 }) {
   const [message, set] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const copied = message === "Copied!";
   return (
     <span className="copy">
       <button
+        type="button"
         onClick={async () => {
+          clearTimeout(timer.current);
           set(
             (await copyText(text))
               ? "Copied!"
               : "Copy failed. Select and copy the text manually.",
           );
-          setTimeout(() => set(""), 2500);
+          timer.current = setTimeout(() => set(""), 2500);
         }}
       >
-        <Copy size={15} />
+        {copied ? <Check size={15} /> : <Copy size={15} />}
         {label}
       </button>
       <span role="status">{message}</span>
