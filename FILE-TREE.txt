@@ -1,0 +1,51 @@
+BriefReady/
+|-- .gitignore
+|-- dist/
+|   |-- assets/
+|   |   |-- index-DH692d8N.css
+|   |   \-- index-MWwC68pN.js
+|   \-- index.html
+|-- FILE-TREE.txt
+|-- index.html
+|-- package-lock.json
+|-- package.json
+|-- postcss.config.js
+|-- README.md
+|-- src/
+|   |-- App.tsx
+|   |-- components/
+|   |   |-- BriefEditor.tsx
+|   |   |-- Checklist.tsx
+|   |   |-- CopyButton.tsx
+|   |   |-- ExampleLoader.tsx
+|   |   |-- Layout/
+|   |   |   \-- TopBar.tsx
+|   |   |-- OriginalText.tsx
+|   |   |-- QuestionList.tsx
+|   |   |-- RequestInput.tsx
+|   |   |-- ReviewPanel.tsx
+|   |   |-- StatusBadge.tsx
+|   |   \-- VagueTerms.tsx
+|   |-- index.css
+|   |-- lib/
+|   |   |-- analyze.ts
+|   |   |-- categories.ts
+|   |   |-- clipboard.ts
+|   |   |-- examples.ts
+|   |   |-- generateBrief.ts
+|   |   |-- generateChecklist.ts
+|   |   |-- generateQuestions.ts
+|   |   |-- highlight.ts
+|   |   |-- questionTemplates.ts
+|   |   |-- vagueTerms.ts
+|   |   \-- verifyQuotes.ts
+|   |-- main.tsx
+|   \-- types.ts
+|-- tailwind.config.js
+|-- TEST-RESULTS.md
+|-- tests/
+|   |-- analysis.test.ts
+|   |-- context.test.ts
+|   \-- workspace.test.tsx
+|-- tsconfig.json
+\-- vite.config.ts
