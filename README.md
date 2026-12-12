@@ -52,13 +52,13 @@ Standard review and editing run in browser memory. Refreshing or closing the tab
 
 ## Seamless enhanced review
 
-When `GROQ_API_KEY` is configured on the server (in `.env.local` for `npm run dev` / `npm run preview`, or in Vercel environment variables), selecting **Review request** automatically combines local rule-based checks with semantic evidence extraction in the background—with no extra steps, toggles, or prompts.
+When `GROQ_API_KEY` is configured on the server (in `.env.local` for `npm run dev` / `npm run preview`, or in Vercel environment variables), selecting **Review request** automatically combines local rule-based checks with semantic evidence extraction in the background—with a single action. The form explains where the request goes. **Review on device** keeps the text local. If the availability check is still pending when you submit, the review finishes locally without a later background upload.
 
 Every returned passage is verified verbatim on both the server and the browser before entering the brief, checklist, or questions, and uncertain, conditional, approximate, or excluded statements remain marked **Unclear** for client confirmation. If the backend is not configured or unreachable, BriefReady falls back silently to instant in-browser analysis.
 
 ### Server configuration
 
-Set `GROQ_API_KEY` to a Groq API key (server-only; never prefix with `VITE_`). `GROQ_MODEL` optionally overrides the default `openai/gpt-oss-20b` with a Groq chat model that supports strict structured outputs. `BRIEFREADY_AI_ACCESS_CODE` is optional and only needed if an operator wants direct `POST /api/review` calls to require a Bearer token.
+Set `GROQ_API_KEY` to a Groq API key (server-only; never prefix with `VITE_`). `GROQ_MODEL` optionally overrides the default `openai/gpt-oss-20b` with a Groq chat model that supports strict structured outputs. `BRIEFREADY_AI_ACCESS_CODE` is optional. When set, the browser uses local review and authorized API clients can submit direct `POST /api/review` calls using the Bearer token.
 
 The endpoint is implemented in [api/review.mjs](api/review.mjs) and is automatically mounted at `/api/review` during `npm run dev` and `npm run preview`. [Groq structured outputs](https://console.groq.com/docs/structured-outputs)
 
@@ -78,7 +78,7 @@ The UI uses React 18, TypeScript, Tailwind CSS and Lucide icons. Vite runs the d
 
 ## Verification
 
-Run `npm test` to exercise all six examples and the editing workflow. Run `npm run build` to type-check and compile. The [verification report](TEST-RESULTS.md) describes the 53 automated tests, the browser smoke check and the limits of the checks performed.
+Run `npm test` to exercise all six examples and the editing workflow. Run `npm run build` to type-check and compile. The [verification report](TEST-RESULTS.md) describes the 60 automated tests, the browser smoke check and the limits of the checks performed.
 
 ## Deployment
 

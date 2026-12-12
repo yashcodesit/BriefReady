@@ -158,7 +158,7 @@ export async function fetchEnhancedFindings(
   signal?: AbortSignal,
 ): Promise<BriefItem[]> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 14000);
+  const timeout = setTimeout(() => controller.abort(), 18000);
   const onAbort = () => controller.abort();
   signal?.addEventListener("abort", onAbort, { once: true });
   try {

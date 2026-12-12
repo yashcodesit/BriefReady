@@ -1,0 +1,7 @@
+.env
+.env.*
+*.local
+downloads/
+node_modules/
+dist/
+.git/

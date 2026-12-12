@@ -5,11 +5,13 @@ export function RequestInput({
   value,
   change,
   review,
+  onlineAvailable,
   busy = false,
 }: {
   value: string;
   change: (s: string) => void;
-  review: () => void;
+  review: (online: boolean) => void;
+  onlineAvailable: boolean;
   busy?: boolean;
 }) {
   const [error, setError] = useState(false),
@@ -18,9 +20,9 @@ export function RequestInput({
     change(s);
     setError(false);
   }
-  function submit() {
+  function submit(online = onlineAvailable) {
     if (busy) return;
-    if (value.trim()) review();
+    if (value.trim()) review(online);
     else {
       setError(true);
       ref.current?.focus();
@@ -66,8 +68,9 @@ export function RequestInput({
           {value.length.toLocaleString()} / 10,000
         </span>
       </div>
+      <p className="quiet" id="review-processing">{onlineAvailable ? "Review request sends this text to Groq for analysis. You can also review on this device." : "Review runs on this device."}</p>
       <div className="actions">
-        <button className="primary" type="submit" disabled={busy}>
+        <button className="primary" aria-describedby="review-processing" type="submit" disabled={busy}>
           {busy ? (
             <>
               <Loader2 size={18} className="spin" />
@@ -80,6 +83,7 @@ export function RequestInput({
             </>
           )}
         </button>
+        {onlineAvailable && <button type="button" disabled={busy} onClick={() => submit(false)}>Review on device</button>}
         <button
           className="plain"
           type="button"

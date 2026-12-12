@@ -59,7 +59,7 @@ describe("workspace interactions", () => {
       );
     render(<App />);
     expect(screen.queryByText(/optional ai/i)).toBeNull();
-    expect(screen.queryByText(/groq/i)).toBeNull();
+    await screen.findByRole("button", { name: "Review on device" });
     expect(screen.queryByLabelText(/access code/i)).toBeNull();
 
     change("Paste the client's project request", text);
@@ -78,13 +78,23 @@ describe("workspace interactions", () => {
       .mockResolvedValueOnce(new Response("error", { status: 502 }));
     render(<App />);
     change("Paste the client's project request", "Build a modern website quickly.");
-    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
+    await screen.findByRole("button", {name:"Review on device"});
     click("Review request");
     const brief = await screen.findByLabelText("Editable brief");
     expect((brief as HTMLTextAreaElement).value).toContain(
       'Project type: website [Source: "Build a modern website"]',
     );
     expect(screen.queryByText(/\bunavailable\b|\bfailed\b|\bgroq\b|\bai\b/i)).toBeNull();
+  });
+  it("keeps client text local when review on device is selected", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({enabled:true}));
+    render(<App/>);
+    await screen.findByRole("button",{name:"Review on device"});
+    change("Load example","2");
+    click("Review on device");
+    expect(screen.getByLabelText("Editable brief")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1]?.body).toBeUndefined();
   });
   it("handles empty input and provides all six selectable examples and a length limit", () => {
     render(<App />);

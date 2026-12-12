@@ -65,7 +65,7 @@ export default async function review(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const key = process.env.GROQ_API_KEY?.trim();
   const access = process.env.BRIEFREADY_AI_ACCESS_CODE?.trim();
-  if (req.method === "GET") return res.status(200).json({ enabled: Boolean(key) });
+  if (req.method === "GET") return res.status(200).json({ enabled: Boolean(key && !access) });
   if (req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ error: "Use POST for review." });
