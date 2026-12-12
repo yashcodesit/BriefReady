@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   ChevronDown,
-  LockKeyhole,
   Quote,
   Pencil,
   FileText,
@@ -104,24 +103,20 @@ export default function App() {
     questionTimer = useRef<ReturnType<typeof setTimeout>>(),
     reviewAbort = useRef<AbortController | null>(null),
     activeRequest = useRef(0),
-    enhancedAvailable = useRef<boolean | null>(null),
-    availabilityCheck = useRef<Promise<boolean> | null>(null);
+    selection = useRef(false);
+  const [onlineAvailable, setOnlineAvailable] = useState(false);
   const initial = useMemo(
     () => (analysis ? draft(analysis) : null),
     [analysis],
   );
   const dirty = JSON.stringify(initial) !== JSON.stringify(current);
-  const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
   const result = analysis && current && !editing;
 
   useEffect(() => {
-    const check = checkReviewAvailability().then((available) => {
-      enhancedAvailable.current = available;
-      return available;
-    });
-    availabilityCheck.current = check;
+    let mounted = true;
+    void checkReviewAvailability().then(available => { if (mounted) setOnlineAvailable(available); });
     return () => {
+      mounted = false;
       reviewAbort.current?.abort();
     };
   }, []);
@@ -183,7 +178,7 @@ export default function App() {
     }
 
     const local = analyze(text);
-    if (enhancedAvailable.current === false) {
+    if (!selection.current || !onlineAvailable) {
       applyAnalysis(local);
       return;
     }
@@ -191,8 +186,7 @@ export default function App() {
     const controller = new AbortController();
     reviewAbort.current = controller;
 
-    if (enhancedAvailable.current === true) {
-      setBusy(true);
+    setBusy(true);
       try {
         const findings = await fetchEnhancedFindings(text, controller.signal);
         if (activeRequest.current !== reqId || controller.signal.aborted) return;
@@ -203,31 +197,11 @@ export default function App() {
       } finally {
         if (activeRequest.current === reqId) setBusy(false);
       }
-      return;
-    }
-
-    // Availability probe still in flight: show instant results and refine seamlessly if enabled.
-    applyAnalysis(local);
-    try {
-      const available = await (availabilityCheck.current ?? Promise.resolve(false));
-      if (!available || activeRequest.current !== reqId || controller.signal.aborted) return;
-      const findings = await fetchEnhancedFindings(text, controller.signal);
-      if (
-        activeRequest.current !== reqId ||
-        controller.signal.aborted ||
-        dirtyRef.current
-      )
-        return;
-      const merged = withSuggestions(local, findings);
-      setAnalysis(merged);
-      setCurrent(draft(merged));
-    } catch {
-      // Silently keep local analysis when enhanced review is unavailable.
-    }
   }
-  function request(action: "review" | "start") {
+  function request(action: "review" | "start", online = false) {
+    selection.current = online;
     if (!dirty) {
-      perform(action);
+      void perform(action);
       return;
     }
     setPending(action);
@@ -292,14 +266,11 @@ export default function App() {
               <RequestInput
                 value={text}
                 change={setText}
-                review={() => request("review")}
+                review={(online) => request("review", online)}
+                onlineAvailable={onlineAvailable}
                 busy={busy}
               />
               <Preview />
-            </div>
-            <div className="privacy">
-              <LockKeyhole size={15} />
-              Drafts stay in this browser session and are never stored.
             </div>
             {editing && (
               <button

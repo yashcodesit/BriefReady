@@ -1,16 +1,15 @@
 BriefReady/.env.example
 BriefReady/.gitignore
-BriefReady/FILE-TREE.txt
-BriefReady/README.md
-BriefReady/TEST-RESULTS.md
 BriefReady/api/review.mjs
+BriefReady/dist/assets/index-CrrVgWWH.js
 BriefReady/dist/assets/index-CyOIgSYy.css
-BriefReady/dist/assets/index-cDPvN1X5.js
 BriefReady/dist/index.html
+BriefReady/FILE-TREE.txt
 BriefReady/index.html
 BriefReady/package-lock.json
 BriefReady/package.json
 BriefReady/postcss.config.js
+BriefReady/README.md
 BriefReady/src/App.tsx
 BriefReady/src/components/BriefEditor.tsx
 BriefReady/src/components/Checklist.tsx
@@ -39,6 +38,7 @@ BriefReady/src/lib/verifyQuotes.ts
 BriefReady/src/main.tsx
 BriefReady/src/types.ts
 BriefReady/tailwind.config.js
+BriefReady/TEST-RESULTS.md
 BriefReady/tests/ai-api.test.mjs
 BriefReady/tests/ai.test.ts
 BriefReady/tests/analysis.test.ts

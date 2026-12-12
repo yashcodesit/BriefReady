@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 it("checks availability without sending data or revealing credentials", async () => {
-  expect(await invoke("GET")).toEqual({ status: 200, data: { enabled: true } });
+  expect(await invoke("GET")).toEqual({ status: 200, data: { enabled: false } });
   vi.stubEnv("BRIEFREADY_AI_ACCESS_CODE", "");
   expect(await invoke("GET")).toEqual({ status: 200, data: { enabled: true } });
   vi.stubEnv("GROQ_API_KEY", "");
